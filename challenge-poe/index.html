@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Маршрут чтения Эдгара По</title>
+<meta name="description" content="67 произведений Эдгара Аллана По по порядку: сколько новых слов, сколько дней, и отметки о прочитанном.">
+<meta name="theme-color" content="#0b0909" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ece3d0" media="(prefers-color-scheme: light)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+SC:wght@500;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #ece3d0;
+    --bg2: #ddd0b6;
+    --surface: rgba(255, 250, 238, .55);
+    --text: #1c1512;
+    --muted: #6a5a4c;
+    --border: #c3b291;
+    --accent: #7a1010;
+    --accent-2: #a31b1b;
+    --done: #8a7a68;
+    --vignette: rgba(60, 35, 15, .28);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b0909;
+      --bg2: #171010;
+      --surface: rgba(255, 240, 230, .025);
+      --text: #e2d8cb;
+      --muted: #8d8175;
+      --border: #2c2220;
+      --accent: #b3261e;
+      --accent-2: #e04a3c;
+      --done: #5a524b;
+      --vignette: rgba(0, 0, 0, .75);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; min-height: 100vh;
+    color: var(--text);
+    background:
+      radial-gradient(ellipse at 50% 0%, var(--bg2), transparent 70%),
+      var(--bg);
+    font: 400 19px/1.55 "EB Garamond", Georgia, serif;
+    font-variant-numeric: oldstyle-nums;
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background: radial-gradient(ellipse at center, transparent 45%, var(--vignette) 100%);
+  }
+  body::after {
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .07;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .wrap { position: relative; z-index: 1; max-width: 960px; margin: 0 auto; padding: 72px 20px 96px; }
+
+  header { text-align: center; margin-bottom: 44px; }
+  .back { display: inline-block; color: var(--muted); text-decoration: none; font-size: 15px; letter-spacing: .04em; margin-bottom: 28px; }
+  .back:hover { color: var(--accent-2); }
+  .kicker {
+    font-family: "Cormorant SC", serif; font-weight: 500;
+    letter-spacing: .32em; font-size: 15px; color: var(--accent-2);
+  }
+  h1 {
+    font-family: "Cormorant SC", serif; font-weight: 700;
+    font-size: clamp(38px, 8vw, 68px); line-height: 1.02; letter-spacing: .02em;
+    margin: 10px 0 14px;
+    text-shadow: 0 0 24px rgba(179, 38, 30, .18);
+  }
+  .ornament { color: var(--accent); font-size: 22px; letter-spacing: .6em; margin: 0 0 18px; user-select: none; }
+  .epigraph { font-style: italic; color: var(--muted); margin: 0 auto; max-width: 30em; font-size: 18px; }
+  .epigraph span { display: block; font-style: normal; font-size: 14px; letter-spacing: .12em; margin-top: 4px; }
+
+  .stats {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px;
+    background: var(--border); border: 1px solid var(--border);
+    margin: 0 0 14px;
+  }
+  .stat { background: var(--bg); padding: 16px 12px; text-align: center; }
+  .stat b {
+    display: block; font-family: "Cormorant SC", serif; font-weight: 700;
+    font-size: 32px; line-height: 1.1; color: var(--text);
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+  .stat small { color: var(--muted); font-size: 14px; letter-spacing: .03em; }
+  .bar { height: 3px; background: var(--border); margin-bottom: 40px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width .5s ease; box-shadow: 0 0 10px var(--accent-2); }
+
+  .head, .row {
+    display: grid; align-items: center; column-gap: 14px;
+    grid-template-columns: 34px 1fr 74px 56px 76px 86px 86px 40px;
+  }
+  .head {
+    color: var(--muted); font-size: 13px; letter-spacing: .06em; line-height: 1.25;
+    padding: 0 14px 10px; border-bottom: 1px solid var(--accent);
+  }
+  .head .n { text-align: right; }
+  ol.route { list-style: none; margin: 0; padding: 0; }
+  .row {
+    padding: 12px 14px; border-bottom: 1px solid var(--border);
+    cursor: pointer; transition: background .2s;
+  }
+  .row:hover { background: var(--surface); }
+  .num { font-family: "Cormorant SC", serif; font-weight: 700; color: var(--accent-2); font-size: 20px; font-variant-numeric: lining-nums; }
+  .ttl { min-width: 0; }
+  .en { font-weight: 500; }
+  .ru { color: var(--muted); font-style: italic; font-size: 17px; }
+  .n { text-align: right; font-variant-numeric: lining-nums tabular-nums; font-size: 17px; }
+  .n.k { color: var(--muted); }
+  .lbl { display: none; }
+
+  .check { display: flex; justify-content: center; }
+  .check input {
+    appearance: none; -webkit-appearance: none; margin: 0;
+    width: 24px; height: 24px; border: 1px solid var(--muted); border-radius: 2px;
+    background: transparent; cursor: pointer; position: relative; transition: border-color .2s, background .2s;
+  }
+  .check input:hover { border-color: var(--accent-2); }
+  .check input:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 3px; }
+  .check input:checked { border-color: var(--accent); background: var(--accent); }
+  .check input:checked::after {
+    content: ""; position: absolute; left: 7px; top: 2px; width: 7px; height: 13px;
+    border: solid #f3e9dc; border-width: 0 2px 2px 0; transform: rotate(45deg);
+  }
+  .row.done .en, .row.done .ru { color: var(--done); text-decoration: line-through; text-decoration-color: var(--accent); text-decoration-thickness: 1px; }
+  .row.done .n { color: var(--done); }
+
+  .tools { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 28px; color: var(--muted); font-size: 15px; }
+  .tools button {
+    font: inherit; color: var(--muted); background: none; border: 1px solid var(--border);
+    padding: 6px 14px; cursor: pointer; border-radius: 2px;
+  }
+  .tools button:hover { color: var(--accent-2); border-color: var(--accent); }
+  footer { margin-top: 64px; text-align: center; color: var(--muted); font-size: 15px; }
+  footer .ornament { margin-bottom: 8px; }
+
+  /* Переходный размер: прячем «длину текста» */
+  @media (max-width: 860px) {
+    .head, .row { grid-template-columns: 30px 1fr 64px 48px 70px 80px 36px; }
+    .c-len { display: none; }
+  }
+  /* Телефон: карточки */
+  @media (max-width: 640px) {
+    .wrap { padding-top: 44px; }
+    body { font-size: 18px; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .head { display: none; }
+    ol.route { border-top: 1px solid var(--accent); }
+    .row {
+      grid-template-columns: 28px 1fr 36px;
+      grid-template-areas: "num ttl chk" ". meta meta";
+      row-gap: 6px; padding: 14px 4px;
+    }
+    .num { grid-area: num; align-self: start; padding-top: 1px; }
+    .ttl { grid-area: ttl; }
+    .check { grid-area: chk; align-self: start; padding-top: 2px; }
+    .meta { grid-area: meta; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+    .n { text-align: left; font-size: 15px; color: var(--muted); }
+    .c-len { display: inline; }
+    .lbl { display: inline; }
+  }
+  .meta { display: contents; }
+  @media (max-width: 640px) { .meta { display: flex; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="back" href="../">← все заметки</a>
+    <div class="kicker">Челлендж</div>
+    <h1>Маршрут чтения<br>Эдгара По</h1>
+    <p class="ornament">✠ ✠ ✠</p>
+    <p class="epigraph">«Quoth the Raven, “Nevermore.”»<span>— The Raven, 1845</span></p>
+  </header>
+
+  <section class="stats" aria-label="Прогресс">
+    <div class="stat"><b id="s-read">0</b><small>прочитано из <span id="s-total">0</span></small></div>
+    <div class="stat"><b id="s-words">0</b><small>слов выучено</small></div>
+    <div class="stat"><b id="s-days">0</b><small>дней пройдено</small></div>
+    <div class="stat"><b>15</b><small>новых слов в день</small></div>
+  </section>
+  <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+
+  <div class="head" aria-hidden="true">
+    <div>№</div><div>Произведение</div>
+    <div class="n">Новых слов</div><div class="n">Дней</div><div class="n">День начала</div>
+    <div class="n">Всего слов</div><div class="n c-len">Длина текста</div>
+    <div></div>
+  </div>
+  <ol class="route" id="route"></ol>
+
+  <div class="tools">
+    <span>Отметки хранятся только в этом браузере.</span>
+    <button type="button" id="reset">Сбросить отметки</button>
+  </div>
+
+  <footer>
+    <p class="ornament">✠</p>
+    Темп — 15 новых слов в день. Произведения идут по порядку: от коротких и ярких к редким и странным.
+  </footer>
+</div>
+
+<script>
+// [№, название, перевод, новых слов, дней, день начала, всего слов выучено, длина текста]
+const DATA = [[1, "The Tell-Tale Heart", "Сердце-обличитель", 360, 24, 1, 360, 2104],
+  [2, "The Black Cat", "Чёрный кот", 698, 47, 25, 1058, 3908],
+  [3, "The Cask Of Amontillado", "Бочонок амонтильядо", 303, 21, 72, 1361, 2322],
+  [4, "The Oval Portrait", "Овальный портрет", 168, 12, 93, 1529, 1290],
+  [5, "The Masque Of The Red Death", "Маска Красной смерти", 289, 20, 105, 1818, 2427],
+  [6, "The Fall Of The House Of Usher", "Падение дома Ашеров", 792, 53, 125, 2610, 7171],
+  [7, "The Pit And The Pendulum", "Колодец и маятник", 459, 31, 178, 3069, 6142],
+  [8, "William Wilson", "", 693, 47, 209, 3762, 8001],
+  [9, "The Purloined Letter", "Похищенное письмо", 407, 28, 256, 4169, 7036],
+  [10, "The Murders In The Rue Morgue", "Убийство на улице Морг", 557, 38, 284, 4726, 13774],
+  [11, "The Gold-Bug", "Золотой жук", 542, 37, 322, 5268, 13512],
+  [12, "Maelzel’s Chess-Player", "", 217, 15, 359, 5485, 9340],
+  [13, "Narrative of A. Gordon Pym", "роман", 1651, 111, 374, 7136, 70753],
+  [14, "A Descent Into The Maelstrom", "", 106, 8, 485, 7242, 7053],
+  [15, "The Mystery Of Marie Roget", "", 382, 26, 493, 7624, 20102],
+  [16, "The Oblong Box", "", 81, 6, 519, 7705, 4555],
+  [17, "Silence—A Fable", "", 26, 2, 525, 7731, 1354],
+  [18, "The Unparalleled Adventures Of One Hans Pfaall", "", 431, 29, 527, 8162, 21335],
+  [19, "The Conversation Of Eiros And Charmion", "", 37, 3, 556, 8199, 1998],
+  [20, "The Balloon-Hoax", "", 97, 7, 559, 8296, 5127],
+  [21, "Ms. Found In A Bottle", "", 80, 6, 566, 8376, 4211],
+  [22, "Von Kempelen And His Discovery", "", 53, 4, 572, 8429, 2778],
+  [23, "The Facts In The Case Of M. Valdemar", "", 66, 5, 576, 8495, 3490],
+  [24, "The Sphinx", "", 39, 3, 581, 8534, 1845],
+  [25, "The Thousand-And-Second Tale Of Scheherazade", "", 122, 9, 584, 8656, 5617],
+  [26, "The Imp Of The Perverse", "", 52, 4, 593, 8708, 2429],
+  [27, "The Premature Burial", "", 119, 8, 597, 8827, 5469],
+  [28, "Eleonora", "", 51, 4, 605, 8878, 2431],
+  [29, "Mesmeric Revelation", "", 76, 6, 609, 8954, 3666],
+  [30, "The Power Of Words", "", 26, 2, 615, 8980, 1379],
+  [31, "Shadow—A Parable", "", 20, 2, 617, 9000, 1010],
+  [32, "Hop-Frog", "", 76, 6, 619, 9076, 3666],
+  [33, "Some Words With A Mummy", "", 139, 10, 625, 9215, 6277],
+  [34, "Thou Art The Man", "", 126, 9, 635, 9341, 5699],
+  [35, "Mystification", "", 67, 5, 644, 9408, 3194],
+  [36, "The System Of Doctor Tarr And Professor Fether", "", 145, 10, 649, 9553, 6816],
+  [37, "Never Bet The Devil Your Head", "", 85, 6, 659, 9638, 3969],
+  [38, "The Colloquy Of Monos And Una", "", 69, 5, 665, 9707, 3286],
+  [39, "The Man That Was Used Up", "", 78, 6, 670, 9785, 3577],
+  [40, "Diddling", "", 87, 6, 676, 9872, 3988],
+  [41, "The Assignation", "", 94, 7, 682, 9966, 4422],
+  [42, "A Predicament", "", 75, 5, 689, 10041, 3600],
+  [43, "The Devil In The Belfry", "", 65, 5, 694, 10106, 3254],
+  [44, "The Man Of The Crowd", "", 75, 5, 699, 10181, 3558],
+  [45, "The Island Of The Fay", "", 41, 3, 704, 10222, 1962],
+  [46, "Berenice", "", 66, 5, 707, 10288, 3192],
+  [47, "The Literary Life Of Thingum Bob, Esq", "", 158, 11, 712, 10446, 7551],
+  [48, "Loss Of Breath", "", 92, 7, 723, 10538, 4597],
+  [49, "Bon-Bon", "", 115, 8, 730, 10653, 5824],
+  [50, "Poems", "все стихи", 546, 37, 738, 11199, 27133],
+  [51, "The Poetic Principle", "", 115, 8, 775, 11314, 6866],
+  [52, "Philosophy Of Furniture", "", 43, 3, 783, 11357, 2409],
+  [53, "The Landscape Garden", "", 62, 5, 786, 11419, 3459],
+  [54, "The Domain Of Arnheim", "", 64, 5, 791, 11483, 5911],
+  [55, "Landor’s Cottage", "", 86, 6, 796, 11569, 4888],
+  [56, "Old English Poetry", "", 29, 2, 802, 11598, 1642],
+  [57, "How To Write A Blackwood Article", "", 68, 5, 804, 11666, 3826],
+  [58, "Mellonta Tauta", "", 97, 7, 809, 11763, 5564],
+  [59, "Metzengerstein", "", 57, 4, 816, 11820, 3161],
+  [60, "X-Ing A Paragrab", "", 46, 4, 820, 11866, 2549],
+  [61, "Lionizing", "", 32, 3, 824, 11898, 1635],
+  [62, "The Business Man", "", 73, 5, 827, 11971, 3634],
+  [63, "The Angel Of The Odd", "", 79, 6, 832, 12050, 3882],
+  [64, "Four Beasts In One—The Homo-Cameleopard", "", 56, 4, 838, 12106, 2741],
+  [65, "The Duc De L’Omelette", "", 25, 2, 842, 12131, 1205],
+  [66, "A Tale Of Jerusalem", "", 42, 3, 844, 12173, 1400],
+  [67, "Why The Little Frenchman Wears His Hand In A Sling", "", 77, 6, 847, 12250, 2444]];
+const KEY = "challenge-poe:read";
+const fmt = n => n.toLocaleString("ru-RU");
+let read = new Set();
+try { read = new Set(JSON.parse(localStorage.getItem(KEY) || "[]")); } catch (e) {}
+
+const list = document.getElementById("route");
+list.innerHTML = DATA.map(([no, en, ru, nw, days, start, total, len]) => `
+  <li class="row" data-no="${no}">
+    <div class="num">${no}</div>
+    <div class="ttl"><div class="en">${en}</div>${ru ? `<div class="ru">${ru}</div>` : ""}</div>
+    <div class="meta">
+      <span class="n"><span class="lbl">новых слов: </span>${fmt(nw)}</span>
+      <span class="n"><span class="lbl">дней: </span>${days}</span>
+      <span class="n k"><span class="lbl">с дня </span>${start}</span>
+      <span class="n k"><span class="lbl">всего слов: </span>${fmt(total)}</span>
+      <span class="n k c-len"><span class="lbl">длина: </span>${fmt(len)}</span>
+    </div>
+    <label class="check"><input type="checkbox" aria-label="Прочитано: ${en}" ${read.has(no) ? "checked" : ""}></label>
+  </li>`).join("");
+
+function update() {
+  let words = 0, days = 0;
+  list.querySelectorAll(".row").forEach((li, i) => {
+    const on = read.has(DATA[i][0]);
+    li.classList.toggle("done", on);
+    if (on) { words += DATA[i][3]; days += DATA[i][4]; }
+  });
+  document.getElementById("s-read").textContent = read.size;
+  document.getElementById("s-total").textContent = DATA.length;
+  document.getElementById("s-words").textContent = fmt(words);
+  document.getElementById("s-days").textContent = fmt(days);
+  document.getElementById("bar").style.width = (read.size / DATA.length * 100) + "%";
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify([...read])); } catch (e) {} update(); }
+
+list.addEventListener("change", e => {
+  const li = e.target.closest(".row"); const no = +li.dataset.no;
+  e.target.checked ? read.add(no) : read.delete(no);
+  save();
+});
+list.addEventListener("click", e => {
+  if (e.target.closest("input, label")) return;
+  const box = e.target.closest(".row")?.querySelector("input");
+  if (box) { box.checked = !box.checked; box.dispatchEvent(new Event("change", { bubbles: true })); }
+});
+document.getElementById("reset").addEventListener("click", () => {
+  if (!read.size || !confirm("Снять все отметки?")) return;
+  read.clear(); list.querySelectorAll("input").forEach(i => i.checked = false); save();
+});
+update();
+</script>
+</body>
+</html>
