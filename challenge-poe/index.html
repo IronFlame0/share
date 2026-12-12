@@ -365,8 +365,8 @@ document.getElementById("reset").addEventListener("click", () => {
 });
 update();
 const byId = id => document.getElementById(id);
-const mineKey = 'poe:progress:2', peerKey = 'challenge-poe:peer:2';
-const sizes = [600, 1159, 721, 478, 768, 1776, 1470, 2031, 1533, 2321, 2290, 1482, 5214, 1522, 2632, 1199, 354, 3159, 703, 1277, 1285, 847, 991, 707, 1436, 799, 1537, 755, 893, 467, 395, 1041, 1591, 1402, 1011, 1540, 1065, 1055, 985, 1117, 1287, 1056, 949, 1159, 685, 1001, 1646, 1388, 1459, 3631, 1633, 814, 1047, 1651, 1242, 587, 1015, 1422, 1078, 705, 498, 1044, 1122, 843, 470, 500, 401];
+const mineKey = 'poe:progress:3', peerKey = 'challenge-poe:peer:3';
+const sizes = [545,1051,667,442,706,1590,1285,1804,1324,1948,1927,1258,4194,1300,2182,1093,326,2637,648,1148,1162,772,887,660,1279,737,1373,688,800,428,372,942,1420,1256,914,1352,938,956,899,1003,1150,958,853,1051,635,917,1459,1264,1294,2882,1435,746,953,1463,1114,545,908,1273,996,654,463,921,1002,774,439,473,345];
 const books=DATA.map(([n])=>({id:'b'+n,total:sizes[n-1],n}));
 const songKey='poe:songs:1';
 let songs = [], peer = null;
@@ -374,7 +374,7 @@ function stored(key) {
   try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
 }
 function valid(data) {
-  return data && Number.isSafeInteger(data.time) && data.time>0 && data.time<=Date.now()+86400000 &&
+  return data && data.version===3 && Number.isSafeInteger(data.time) && data.time>0 && data.time<=Date.now()+86400000 &&
     Array.isArray(data.read) && data.read.length<=67 && data.read.every(n=>Number.isInteger(n)&&n>=1&&n<=67) &&
     data.counts && typeof data.counts==='object' && !Array.isArray(data.counts) &&
     Object.entries(data.counts).every(([key,p])=>
@@ -386,7 +386,7 @@ function receive() {
   try {
     const data = JSON.parse(atob(location.hash.slice(10).replace(/-/g,'+').replace(/_/g,'/')));
     if (!valid(data)) {
-      if(data.counts && Object.keys(data.counts).some(k=>k.startsWith('poe-')||k.startsWith('tell-tale'))) {
+      if(data.counts && (data.version!==3 || Object.keys(data.counts).some(k=>k.startsWith('poe-')||k.startsWith('tell-tale')))) {
         byId('notice').textContent='Сводка из старого словаря. Попросите напарника прислать свежую ссылку.';
         return;
       }
@@ -402,7 +402,7 @@ function receive() {
   history.replaceState(null,'',location.pathname+location.search);
 }
 function snapshot() {
-  return {time:Date.now(),read:[...read],counts:stored(mineKey)||{}};
+  return {version:3,time:Date.now(),read:[...read],counts:stored(mineKey)||{}};
 }
 byId('share').onclick=async()=>{
   const value=btoa(JSON.stringify(snapshot())).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -417,7 +417,7 @@ function pair(target, deck, own, summary=false) {
   columns.className='pair';
   for (const [label,person] of [['Я',own],['Напарник',peer]]) {
     const cell=document.createElement('div');
-    const items=summary ? [{id:'all',total:12305}] : [deck];
+    const items=summary ? [{id:'all',total:9521}] : [deck];
     let learning=0,learned=0,total=0;
     for (const item of items) {
       const [a,b]=person?.counts[item.id]||[0,0];
