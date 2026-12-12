@@ -164,6 +164,18 @@
   .meta { display: contents; }
   @media (max-width: 640px) { .meta { display: flex; } }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  .pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin:10px 0; color:var(--muted); font-size:15px; }
+  .pair strong { color:var(--text); }
+  .pair progress { display:block; width:100%; height:8px; accent-color:var(--accent-2); margin:5px 0; }
+  .study { grid-column:2/-1; cursor:default; }
+  .ttl a, .board a { color:var(--accent-2); }
+  .ttl a { font-size:16px; }
+  .board { margin:24px 0; }
+  .board p { font-size:16px; color:var(--muted); margin:6px 0; }
+  .board h2 { margin-bottom:8px; }
+  .board .tools { align-items:center; margin:12px 0; }
+  .board .tools button { color:var(--accent-2); }
+  @media(max-width:640px) { .study { grid-column:1/-1; grid-row:3; } }
 </style>
 </head>
 <body>
@@ -175,10 +187,23 @@
     <p class="epigraph">«Quoth the Raven, “Nevermore.”»<span>— The Raven, 1845</span></p>
   </header>
 
+  <section class="board">
+    <div class="tools"><a href="/poe-anki/">Открыть тренажёр</a><button type="button" id="share">Скопировать ссылку на мой прогресс</button></div>
+    <p>По ссылке видны отметки о чтении и числа по книгам и песням на момент отправки. Для обновления отправьте новую ссылку.</p>
+    <p role="status" id="notice"></p>
+    <h2>Слова из книг</h2>
+    <div id="compare"></div>
+    <p id="stamp"></p>
+    <p>Полоса показывает начатые карточки. Выучено — интервал от 21 дня. В первой книге дополнительно 35 вводных карточек.</p>
+    <h2>Песни</h2>
+    <p id="songStatus">Загрузка…</p>
+    <div id="songs"></div>
+    <h2>План чтения</h2>
+  </section>
   <section class="stats" aria-label="Прогресс">
     <div class="stat"><b id="s-read">0</b><small>прочитано из <span id="s-total">0</span></small></div>
-    <div class="stat"><b id="s-words">0</b><small>слов выучено</small></div>
-    <div class="stat"><b id="s-days">0</b><small>дней пройдено</small></div>
+    <div class="stat"><b id="s-words">0</b><small>слов по плану прочитанного</small></div>
+    <div class="stat"><b id="s-days">0</b><small>дней по плану прочитанного</small></div>
     <div class="stat"><b>15</b><small>новых слов в день</small></div>
   </section>
   <div class="bar" aria-hidden="true"><i id="bar"></i></div>
@@ -203,7 +228,7 @@
 </div>
 
 <script>
-// [№, название, перевод, новых слов, дней, день начала, всего слов выучено, длина текста]
+// [№, название, перевод, новых слов, дней, день начала, всего слов по плану прочитанного, длина текста]
 const DATA = [[1, "The Tell-Tale Heart", "Сердце-обличитель", 360, 24, 1, 360, 2104],
   [2, "The Black Cat", "Чёрный кот", 698, 47, 25, 1058, 3908],
   [3, "The Cask Of Amontillado", "Бочонок амонтильядо", 303, 21, 72, 1361, 2322],
@@ -304,7 +329,7 @@ function update() {
   document.getElementById("s-days").textContent = fmt(days);
   document.getElementById("bar").style.width = (read.size / DATA.length * 100) + "%";
 }
-function save() { try { localStorage.setItem(KEY, JSON.stringify([...read])); } catch (e) {} update(); }
+function save() { try { localStorage.setItem(KEY, JSON.stringify([...read])); } catch (e) {} update(); renderProgress(); }
 
 list.addEventListener("change", e => {
   const li = e.target.closest(".row"); const no = +li.dataset.no;
@@ -312,7 +337,7 @@ list.addEventListener("change", e => {
   save();
 });
 list.addEventListener("click", e => {
-  if (e.target.closest("input, label")) return;
+  if (e.target.closest("input, label, a, .study")) return;
   const box = e.target.closest(".row")?.querySelector("input");
   if (box) { box.checked = !box.checked; box.dispatchEvent(new Event("change", { bubbles: true })); }
 });
@@ -321,6 +346,129 @@ document.getElementById("reset").addEventListener("click", () => {
   read.clear(); list.querySelectorAll("input").forEach(i => i.checked = false); save();
 });
 update();
+const byId = id => document.getElementById(id);
+const mineKey = 'poe:progress:1', peerKey = 'challenge-poe:peer:1';
+const books = DATA.map(([n,, ,size]) => ({
+  id:n===1?'tell-tale-heart-sample':'poe-'+n, total:size+(n===1?35:0), n
+}));
+let songs = [], peer = null;
+function stored(key) {
+  try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
+}
+function valid(data) {
+  return data && Number.isSafeInteger(data.time) && data.time>0 && data.time<=Date.now()+86400000 &&
+    Array.isArray(data.read) && data.read.length<=67 && data.read.every(n=>Number.isInteger(n)&&n>=1&&n<=67) &&
+    data.counts && typeof data.counts==='object' && !Array.isArray(data.counts) &&
+    Object.entries(data.counts).every(([key,p])=>
+      /^(tell-tale-heart-sample|poe-[0-9]+|song:[a-z0-9-]+)$/.test(key) &&
+      Array.isArray(p) && p.length===2 && p.every(n=>Number.isInteger(n)&&n>=0&&n<100000));
+}
+function receive() {
+  if (!location.hash.startsWith('#progress=')) return;
+  try {
+    const data = JSON.parse(atob(location.hash.slice(10).replace(/-/g,'+').replace(/_/g,'/')));
+    if (!valid(data)) throw Error();
+    if (peer && data.time<=peer.time) byId('notice').textContent='Уже есть такая же или более свежая сводка.';
+    else {
+      peer=data;
+      try { localStorage.setItem(peerKey,JSON.stringify(peer)); }
+      catch { byId('notice').textContent='Сводка доступна только до закрытия страницы.'; }
+    }
+  } catch { byId('notice').textContent='Не удалось прочитать ссылку. Проверьте, что она скопирована целиком.'; }
+  history.replaceState(null,'',location.pathname+location.search);
+}
+function snapshot() {
+  return {time:Date.now(),read:[...read],counts:stored(mineKey)||{}};
+}
+byId('share').onclick=async()=>{
+  const value=btoa(JSON.stringify(snapshot())).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  const link=location.origin+location.pathname+'#progress='+value;
+  try {
+    await navigator.clipboard.writeText(link);
+    byId('notice').textContent='Ссылка скопирована. Для обновления отправьте новую.';
+  } catch { prompt('Скопируйте ссылку на сводку',link); }
+};
+function pair(target, deck, own, summary=false) {
+  const columns=document.createElement('div');
+  columns.className='pair';
+  for (const [label,person] of [['Я',own],['Напарник',peer]]) {
+    const cell=document.createElement('div');
+    const items=summary ? books : [deck];
+    let learning=0,learned=0,total=0;
+    for (const item of items) {
+      const [a,b]=person?.counts[item.id]||[0,0];
+      learning+=a; learned+=b; total+=item.total;
+    }
+    const title=document.createElement('strong');
+    title.textContent=label;
+    cell.append(title);
+    if (person) {
+      const bar=document.createElement('progress');
+      bar.max=total; bar.value=learned+learning;
+      bar.setAttribute('aria-label',label+' · начато');
+      const info=document.createElement('div');
+      info.textContent=fmt(learned)+' выучено · '+fmt(learning)+' учится';
+      if(summary) info.append(' · прочитано '+person.read.length+'/67');
+      else if(deck.n && person.read.includes(deck.n)) info.append(' · прочитано');
+      cell.append(' · '+fmt(learned+learning)+' / '+fmt(total),bar,info);
+    } else cell.append(' · нет сводки');
+    columns.append(cell);
+  }
+  target.replaceChildren(columns);
+}
+function studyLink(deck,title) {
+  const a=document.createElement('a');
+  a.href='/poe-anki/?deck='+encodeURIComponent(deck.id);
+  a.textContent=title;
+  return a;
+}
+function renderProgress() {
+  const own=snapshot();
+  pair(byId('compare'),null,own,true);
+  byId('stamp').textContent=peer?'Сводка напарника от '+new Date(peer.time).toLocaleString('ru-RU'):'Откройте ссылку напарника для сравнения.';
+  list.querySelectorAll('.row').forEach((row,i)=>{
+    const deck=books[i];
+    let box=row.querySelector('.study');
+    if(!box) {
+      box=document.createElement('div'); box.className='study';
+      row.append(box);
+      row.querySelector('.ttl').append(studyLink(deck,'Учить'));
+    }
+    pair(box,deck,own);
+  });
+  byId('songs').replaceChildren();
+  for (const song of songs) {
+    const block=document.createElement('div');
+    const details=document.createElement('div');
+    block.append(studyLink(song,song.title),details);
+    pair(details,song,own);
+    byId('songs').append(block);
+  }
+}
+function refresh() {
+  const other=stored(peerKey);
+  if(valid(other)) peer=other;
+  receive();
+  renderProgress();
+}
+window.addEventListener('hashchange',refresh);
+window.addEventListener('storage',e=>{
+  if(e.key===KEY) {
+    read=new Set(stored(KEY)||[]);
+    list.querySelectorAll('input').forEach((box,i)=>box.checked=read.has(i+1));
+    update();
+  }
+  refresh();
+});
+refresh();
+fetch('/poe-anki/decks/songs.json',{cache:'no-cache'}).then(r=>{
+  if(!r.ok) throw Error();
+  return r.json();
+}).then(rows=>{
+  songs=rows;
+  byId('songStatus').textContent=songs.length?'':'Песен пока нет.';
+  renderProgress();
+}).catch(()=>byId('songStatus').textContent='Не удалось загрузить список песен.');
 </script>
 </body>
 </html>
