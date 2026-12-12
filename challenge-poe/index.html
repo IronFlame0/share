@@ -90,7 +90,7 @@
 
   .head, .row {
     display: grid; align-items: center; column-gap: 14px;
-    grid-template-columns: 34px 1fr 74px 56px 76px 86px 86px 40px;
+    grid-template-columns: 34px 1fr 74px 56px 76px 86px 86px;
   }
   .head {
     color: var(--muted); font-size: 13px; letter-spacing: .06em; line-height: 1.25;
@@ -100,7 +100,7 @@
   ol.route { list-style: none; margin: 0; padding: 0; }
   .row {
     padding: 12px 14px; border-bottom: 1px solid var(--border);
-    cursor: pointer; transition: background .2s;
+    transition: background .2s;
   }
   .row:hover { background: var(--surface); }
   .num { font-family: "Cormorant SC", serif; font-weight: 700; color: var(--accent-2); font-size: 20px; font-variant-numeric: lining-nums; }
@@ -111,19 +111,6 @@
   .n.k { color: var(--muted); }
   .lbl { display: none; }
 
-  .check { display: flex; justify-content: center; }
-  .check input {
-    appearance: none; -webkit-appearance: none; margin: 0;
-    width: 24px; height: 24px; border: 1px solid var(--muted); border-radius: 2px;
-    background: transparent; cursor: pointer; position: relative; transition: border-color .2s, background .2s;
-  }
-  .check input:hover { border-color: var(--accent-2); }
-  .check input:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 3px; }
-  .check input:checked { border-color: var(--accent); background: var(--accent); }
-  .check input:checked::after {
-    content: ""; position: absolute; left: 7px; top: 2px; width: 7px; height: 13px;
-    border: solid #f3e9dc; border-width: 0 2px 2px 0; transform: rotate(45deg);
-  }
   .row.done .en, .row.done .ru { color: var(--done); text-decoration: line-through; text-decoration-color: var(--accent); text-decoration-thickness: 1px; }
   .row.done .n { color: var(--done); }
 
@@ -138,7 +125,7 @@
 
   /* Переходный размер: прячем «длину текста» */
   @media (max-width: 860px) {
-    .head, .row { grid-template-columns: 30px 1fr 64px 48px 70px 80px 36px; }
+    .head, .row { grid-template-columns: 30px 1fr 64px 48px 70px 80px; }
     .c-len { display: none; }
   }
   /* Телефон: карточки */
@@ -147,15 +134,14 @@
     body { font-size: 18px; }
     .stats { grid-template-columns: repeat(2, 1fr); }
     .head { display: none; }
-    ol.route { border-top: 1px solid var(--accent); }
+    ol.route { border-top: 1px solid var(--border); }
     .row {
-      grid-template-columns: 28px 1fr 36px;
-      grid-template-areas: "num ttl chk" ". meta meta";
+      grid-template-columns: 26px minmax(0,1fr);
+      grid-template-areas: "num ttl" ". meta";
       row-gap: 6px; padding: 14px 4px;
     }
     .num { grid-area: num; align-self: start; padding-top: 1px; }
     .ttl { grid-area: ttl; }
-    .check { grid-area: chk; align-self: start; padding-top: 2px; }
     .meta { grid-area: meta; display: flex; flex-wrap: wrap; gap: 4px 14px; }
     .n { text-align: left; font-size: 15px; color: var(--muted); }
     .c-len { display: inline; }
@@ -184,13 +170,16 @@
   .board .tools { margin:0 0 14px; }
   .board .tools a { background:#781a1d; color:#fff1d8; padding:10px 18px; outline:1px solid #bb995c;outline-offset:-4px;text-decoration:none; font-size:19px; }
   .board button { font:inherit;background:transparent;color:var(--accent-2);border:1px solid var(--border);padding:6px 10px;cursor:pointer; }
-  .row.current { background:#ac844a13; box-shadow:inset 3px 0 var(--accent); }
-  .row.current .en::before { content:'Текущая книга · ';color:var(--accent-2); }
+  .row.current .en::before { content:'Сейчас в работе'; display:block; font-size:14px; color:var(--muted); font-style:italic; }
   .row.done .num { background:#741c20;color:#ffe6bc;border:2px double #bc8b53;border-radius:50%;width:32px;line-height:28px;text-align:center;font-size:16px; }
   #now { font-size:19px; color:var(--text); }
   .pair { overflow-wrap:anywhere; }
   #songs button { display:block; margin:8px 0; }
-  .study { cursor:pointer; }
+  .reading-toggle { background:none; padding:5px 0; color:var(--muted); border:0; font:inherit; font-size:16px; text-decoration:underline; text-underline-offset:4px; cursor:pointer; min-height:44px; }
+  .pair progress { appearance:none; -webkit-appearance:none; height:4px; background:var(--border); border:0; }
+  .pair progress::-webkit-progress-bar { background:var(--border); }
+  .pair progress::-webkit-progress-value { background:#b59459; }
+  .pair progress::-moz-progress-bar { background:#b59459; }
 </style>
 </head>
 <body>
@@ -228,11 +217,11 @@
   </section>
   <div class="bar" aria-hidden="true"><i id="bar"></i></div>
 
+  <div class="tools"><button type="button" id="editRead" aria-pressed="false">Отметить прочитанное</button></div>
   <div class="head" aria-hidden="true">
     <div>№</div><div>Произведение</div>
     <div class="n">Новых слов</div><div class="n">Дней</div><div class="n">День начала</div>
     <div class="n">Всего слов</div><div class="n c-len">Длина текста</div>
-    <div></div>
   </div>
   <ol class="route" id="route"></ol>
 
@@ -333,7 +322,6 @@ list.innerHTML = DATA.map(([no, en, ru, nw, days, start, total, len]) => `
       <span class="n k"><span class="lbl">всего слов: </span>${fmt(total)}</span>
       <span class="n k c-len"><span class="lbl">длина: </span>${fmt(len)}</span>
     </div>
-    <label class="check"><input type="checkbox" aria-label="Прочитано: ${en}" ${read.has(no) ? "checked" : ""}></label>
   </li>`).join("");
 
 function update() {
@@ -351,19 +339,9 @@ function update() {
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify([...read])); localStorage.setItem("poe:changed",String(Date.now())); } catch (e) {} update(); renderProgress(); }
 
-list.addEventListener("change", e => {
-  const li = e.target.closest(".row"); const no = +li.dataset.no;
-  e.target.checked ? read.add(no) : read.delete(no);
-  save();
-});
-list.addEventListener("click", e => {
-  if (e.target.closest("input, label, a")) return;
-  const box = e.target.closest(".row")?.querySelector("input");
-  if (box) { box.checked = !box.checked; box.dispatchEvent(new Event("change", { bubbles: true })); }
-});
 document.getElementById("reset").addEventListener("click", () => {
   if (!read.size || !confirm("Снять все отметки?")) return;
-  read.clear(); list.querySelectorAll("input").forEach(i => i.checked = false); save();
+  read.clear(); save();
 });
 update();
 const byId = id => document.getElementById(id);
@@ -428,11 +406,11 @@ function pair(target, deck, own, summary=false) {
     }
     const title=document.createElement('strong');
     title.textContent=label;
-    cell.append(title);
+    if (peer) cell.append(title);
     if (person) {
       const bar=document.createElement('progress');
       bar.max=total; bar.value=learned+learning;
-      bar.setAttribute('aria-label',label+' · начато');
+      bar.setAttribute('aria-label',peer?label+' · начато':'Начато');
       const info=document.createElement('div');
       info.textContent=fmt(learned)+' выучено · '+fmt(learning)+' учится';
       if(summary) info.append(' · прочитано '+person.read.length+'/67');
@@ -440,7 +418,7 @@ function pair(target, deck, own, summary=false) {
         const pct=(person.counts[deck.id]?.[2]||0)/10;
         info.append(' · знакомо '+pct+'%'+(person.read.includes(deck.n)?' · прочитано':''));
       }
-      cell.append(' · '+fmt(learned+learning)+' / '+fmt(total),bar,info);
+      cell.append((peer?' · ':'Начато ')+fmt(learned+learning)+' / '+fmt(total),bar,info);
     }
     columns.append(cell);
   }
@@ -469,6 +447,18 @@ function renderProgress() {
     }
     row.classList.toggle('current',deck===current);
     pair(box,deck,own);
+    if (byId('editRead').getAttribute('aria-pressed')==='true') {
+      const toggle=document.createElement('button');
+      toggle.type='button';
+      toggle.className='reading-toggle';
+      toggle.textContent=read.has(deck.n)?'Снять отметку о чтении':'Отметить прочитанным';
+      toggle.onclick=()=>{
+        if (read.has(deck.n)) read.delete(deck.n);
+        else read.add(deck.n);
+        save();
+      };
+      box.append(toggle);
+    }
   });
   byId('songs').replaceChildren();
   for (const song of songs) {
@@ -495,13 +485,19 @@ function refresh() {
   const saved=stored(KEY);
   if(Array.isArray(saved)) {
     read=new Set(saved);
-    list.querySelectorAll('input').forEach((box,i)=>box.checked=read.has(i+1));
     update();
   }
   peer=valid(other)?other:null;
   receive();
   renderProgress();
 }
+byId('editRead').onclick=()=>{
+  const button=byId('editRead');
+  const edit=button.getAttribute('aria-pressed')!=='true';
+  button.setAttribute('aria-pressed',String(edit));
+  button.textContent=edit?'Готово':'Отметить прочитанное';
+  renderProgress();
+};
 byId('hidePeer').onclick=()=>{
   peer=null;
   try { localStorage.removeItem(peerKey); } catch {}
@@ -512,7 +508,6 @@ window.addEventListener('hashchange',refresh);
 window.addEventListener('storage',e=>{
   if(e.key===KEY) {
     read=new Set(stored(KEY)||[]);
-    list.querySelectorAll('input').forEach((box,i)=>box.checked=read.has(i+1));
     update();
   }
   refresh();
