@@ -398,7 +398,7 @@ function pair(target, deck, own, summary=false) {
   for (const [label,person] of [['Я',own],['Напарник',peer]]) {
     if (!person) continue;
     const cell=document.createElement('div');
-    const items=summary ? [{id:'all',total:9521}] : [deck];
+    const items=summary ? [{id:'all',total:person.counts.all?.[2]||9521}] : [deck];
     let learning=0,learned=0,total=0;
     for (const item of items) {
       const [a,b]=person?.counts[item.id]||[0,0];
@@ -513,10 +513,24 @@ window.addEventListener('storage',e=>{
   refresh();
 });
 refresh();
-fetch('/poe-anki/decks/songs.json',{cache:'no-cache'}).then(r=>{
-  if(!r.ok) throw Error();
-  return r.json();
-}).then(rows=>{
+async function musicJSON(path,headers={}) {
+  const response=await fetch(path,{headers,cache:'no-cache',signal:AbortSignal.timeout(10000)});
+  if(!response.ok) throw Error('HTTP '+response.status);
+  return response.json();
+}
+async function loadSongs() {
+  try {
+    const {url,key}=await musicJSON('/poe-anki/decks/music-source.json');
+    const rows=await musicJSON(url+'/rest/v1/memoria_songs?select=id,title,thematic,cards&order=position,id',{apikey:key});
+    return rows.map(row=>({
+      id:'song:'+row.id,title:row.title+(row.thematic?' · тематическая лексика':''),
+      total:row.cards.length
+    }));
+  } catch {
+    return musicJSON('/poe-anki/decks/songs.json');
+  }
+}
+loadSongs().then(rows=>{
   songs=rows;
   byId('songStatus').textContent=songs.length?'':'Песен пока нет.';
   renderProgress();
