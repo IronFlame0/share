@@ -192,16 +192,12 @@
   </header>
 
   <section class="board">
-    <div class="tools"><a href="/poe-anki/">Открыть Memoria</a><button type="button" id="share">Скопировать ссылку на мой прогресс</button></div>
-    <p>По ссылке видны отметки о чтении и числа по книгам и песням на момент отправки. В Memoria ссылку можно вставить в «Настройки → Сравнение с напарником». Для обновления отправьте новую ссылку.</p>
-    <p role="status" id="notice"></p>
+    <div class="tools"><a href="/poe-anki/">Открыть Memoria</a><a href="/poe-anki/#friends">Сравнить с друзьями</a></div>
     <h2>Базовый английский</h2>
     <div id="base"></div>
     <h2>Общий словарь По</h2>
     <p id="now"></p>
     <div id="compare"></div>
-    <p id="stamp" hidden></p>
-    <button type="button" id="hidePeer" hidden>Скрыть сравнение</button>
     <p>Одно слово учитывается во всех источниках. Выучено — интервал от 21 дня или отметка «Знаю». Готовность к чтению — 98% распознанных словоупотреблений вышли из начального обучения или отмечены знакомыми.</p>
     <h2>Песни</h2>
     <p id="songStatus">Загрузка…</p>
@@ -345,89 +341,36 @@ document.getElementById("reset").addEventListener("click", () => {
 });
 update();
 const byId = id => document.getElementById(id);
-const mineKey = 'poe:progress:3', peerKey = 'challenge-poe:peer:3';
+const mineKey = 'poe:progress:3';
 const sizes = [545,1051,667,442,706,1590,1285,1804,1324,1948,1927,1258,4194,1300,2182,1093,326,2637,648,1148,1162,772,887,660,1279,737,1373,688,800,428,372,942,1420,1256,914,1352,938,956,899,1003,1150,958,853,1051,635,917,1459,1264,1294,2882,1435,746,953,1463,1114,545,908,1273,996,654,463,921,1002,774,439,473,345];
 const books=DATA.map(([n])=>({id:'b'+n,total:sizes[n-1],n}));
 const songKey='poe:songs:1';
-let songs = [], peer = null;
+let songs = [];
 function stored(key) {
   try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
 }
-function valid(data) {
-  return data && data.version===3 && Number.isSafeInteger(data.time) && data.time>0 && data.time<=Date.now()+86400000 &&
-    Array.isArray(data.read) && data.read.length<=67 && data.read.every(n=>Number.isInteger(n)&&n>=1&&n<=67) &&
-    data.counts && typeof data.counts==='object' && !Array.isArray(data.counts) &&
-    Object.entries(data.counts).every(([key,p])=>
-      /^(all|base|eta|b[0-9]+|song:[a-z0-9-]+)$/.test(key) &&
-      Array.isArray(p) && p.length===3 && p.every(n=>Number.isInteger(n)&&n>=0&&n<100000));
-}
-function receive() {
-  if (!location.hash.startsWith('#progress=')) return;
-  try {
-    const data = JSON.parse(atob(location.hash.slice(10).replace(/-/g,'+').replace(/_/g,'/')));
-    if (!valid(data)) {
-      if(data.counts && (data.version!==3 || Object.keys(data.counts).some(k=>k.startsWith('poe-')||k.startsWith('tell-tale')))) {
-        byId('notice').textContent='Сводка из старого словаря. Попросите напарника прислать свежую ссылку.';
-        return;
-      }
-      throw Error();
-    }
-    if (peer && data.time<=peer.time) byId('notice').textContent='Уже есть такая же или более свежая сводка.';
-    else {
-      peer=data;
-      try { localStorage.setItem(peerKey,JSON.stringify(peer)); }
-      catch { byId('notice').textContent='Сводка доступна только до закрытия страницы.'; }
-    }
-  } catch { byId('notice').textContent='Не удалось прочитать ссылку. Проверьте, что она скопирована целиком.'; }
-  history.replaceState(null,'',location.pathname+location.search);
-}
-function snapshot() {
-  return {version:3,time:Date.now(),read:[...read],counts:stored(mineKey)||{}};
-}
-byId('share').onclick=async()=>{
-  const value=btoa(JSON.stringify(snapshot())).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-  const link=location.origin+location.pathname+'#progress='+value;
-  try {
-    await navigator.clipboard.writeText(link);
-    byId('notice').textContent='Ссылка скопирована. Для обновления отправьте новую.';
-  } catch { prompt('Скопируйте ссылку на сводку',link); }
-};
-function pair(target, deck, own, summary=false) {
+function renderCount(target, deck, own, summary=false) {
   const columns=document.createElement('div');
-  columns.className=peer?'pair':'pair solo';
-  for (const [label,person] of [['Я',own],['Напарник',peer]]) {
-    if (!person) continue;
-    const cell=document.createElement('div');
-    const items=summary ? [{id:'all',total:person.counts.all?.[2]||9521}] : [deck];
-    let learning=0,learned=0,total=0;
-    for (const item of items) {
-      const [a,b]=person?.counts[item.id]||[0,0];
-      learning+=a; learned+=b; total+=item.total;
-    }
-    const title=document.createElement('strong');
-    title.textContent=label;
-    if (peer) cell.append(title);
-    if (person) {
-      const bar=document.createElement('progress');
-      bar.max=total; bar.value=learned+learning;
-      bar.setAttribute('aria-label',peer?label+' · начато':'Начато');
-      const info=document.createElement('div');
-      info.textContent=fmt(learned)+' выучено · '+fmt(learning)+' учится';
-      if(summary) info.append(' · прочитано '+person.read.length+'/67');
-      else if(deck.n) {
-        const pct=(person.counts[deck.id]?.[2]||0)/10;
-        info.append(' · знакомо '+pct+'%'+(person.read.includes(deck.n)?' · прочитано':''));
-      }
-      cell.append((peer?' · ':'Начато ')+fmt(learned+learning)+' / '+fmt(total),bar,info);
-    }
-    columns.append(cell);
-  }
+  columns.className='pair solo';
+  const cell=document.createElement('div');
+  const [learning,learned,metric]=own.counts[summary?'all':deck.id]||[0,0,0];
+  const total=summary?(metric||9521):deck.total;
+  const bar=document.createElement('progress');
+  bar.max=total;
+  bar.value=learned+learning;
+  bar.setAttribute('aria-label','Начато');
+  const info=document.createElement('div');
+  info.textContent=fmt(learned)+' выучено · '+fmt(learning)+' учится';
+  if(summary) info.append(' · прочитано '+own.read.length+'/67');
+  else if(deck.n) info.append(' · знакомо '+metric/10+'%'+(own.read.includes(deck.n)?' · прочитано':''));
+  cell.append('Начато '+fmt(learned+learning)+' / '+fmt(total),bar,info);
+  columns.append(cell);
   target.replaceChildren(columns);
 }
 function renderProgress() {
-  const own=snapshot();
-  pair(byId('compare'),null,own,true);
-  pair(byId('base'),{id:'base',total:2000},own);
+  const own={read:[...read],counts:stored(mineKey)||{}};
+  renderCount(byId('compare'),null,own,true);
+  renderCount(byId('base'),{id:'base',total:2000},own);
   const current=books.find(d=>(own.counts[d.id]?.[2]||0)<980);
   const days=own.counts.eta?.[0];
   const date=new Date();
@@ -435,8 +378,6 @@ function renderProgress() {
   byId('now').textContent=!stored(mineKey)?'Откройте тренажёр в этом браузере для расчёта прогресса.':
     current ? DATA[current.n-1][1] + ' · знакомо ' + (own.counts[current.id]?.[2]||0)/10 + '%' +
       (days ? ' · ориентир по новым словам — '+date.toLocaleDateString('ru-RU') : '') : 'Маршрут пройден';
-  byId('hidePeer').hidden=byId('stamp').hidden=!peer;
-  byId('stamp').textContent=peer?'Сводка напарника от '+new Date(peer.time).toLocaleString('ru-RU'):'';
   list.querySelectorAll('.row').forEach((row,i)=>{
     const deck=books[i];
     let box=row.querySelector('.study');
@@ -446,7 +387,7 @@ function renderProgress() {
 
     }
     row.classList.toggle('current',deck===current);
-    pair(box,deck,own);
+    renderCount(box,deck,own);
     if (byId('editRead').getAttribute('aria-pressed')==='true') {
       const toggle=document.createElement('button');
       toggle.type='button';
@@ -475,20 +416,17 @@ function renderProgress() {
       renderProgress();
     };
     block.append(song.title,button,details);
-    pair(details,song,own);
+    renderCount(details,song,own);
     byId('songs').append(block);
   }
 }
 window.addEventListener('pageshow',()=>refresh());
 function refresh() {
-  const other=stored(peerKey);
   const saved=stored(KEY);
   if(Array.isArray(saved)) {
     read=new Set(saved);
     update();
   }
-  peer=valid(other)?other:null;
-  receive();
   renderProgress();
 }
 byId('editRead').onclick=()=>{
@@ -498,13 +436,7 @@ byId('editRead').onclick=()=>{
   button.textContent=edit?'Готово':'Отметить прочитанное';
   renderProgress();
 };
-byId('hidePeer').onclick=()=>{
-  peer=null;
-  try { localStorage.removeItem(peerKey); } catch {}
-  byId('notice').textContent='Для повторного сравнения откройте ссылку со сводкой.';
-  renderProgress();
-};
-window.addEventListener('hashchange',refresh);
+
 window.addEventListener('storage',e=>{
   if(e.key===KEY) {
     read=new Set(stored(KEY)||[]);
@@ -519,11 +451,12 @@ async function musicJSON(path,headers={}) {
   return response.json();
 }
 async function loadSongs() {
+  if(['localhost','127.0.0.1','[::1]'].includes(location.hostname)) return musicJSON('/poe-anki/decks/songs.json');
   try {
     const {url,key}=await musicJSON('/poe-anki/decks/music-source.json');
-    const rows=await musicJSON(url+'/rest/v1/memoria_songs?select=id,title,thematic,cards&order=position,id',{apikey:key});
+    const rows=await musicJSON(url+'/rest/v1/memoria_songs?select=id,title,cards&thematic=eq.false&order=position,id',{apikey:key});
     return rows.map(row=>({
-      id:'song:'+row.id,title:row.title+(row.thematic?' · тематическая лексика':''),
+      id:'song:'+row.id,title:row.title,
       total:row.cards.length
     }));
   } catch {
